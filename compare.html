@@ -1,0 +1,39 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>名单对比 · 顺手鲸</title>
+<style>
+*{box-sizing:border-box}body{margin:5vh auto;padding:0 5%;max-width:1050px;background:#f4f7ff;color:#122343;font:16px/1.65 system-ui}header{color:#163bfc;font-weight:bold}h1{margin-bottom:0}p{color:#485c77;margin-top:4px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}textarea,section{display:block;width:100%;padding:16px;border:1px solid #d5def1;border-radius:14px;background:white;color:inherit}textarea{margin-top:8px;font:16px/1.6 monospace;resize:vertical}button{padding:8px 15px;border:0;border-radius:9px;background:#183ffa;color:white;font:inherit;cursor:pointer;margin:8px 6px 8px 0}button:hover{background:#1226b6}button:focus-visible,textarea:focus{outline:3px solid #73dace}section{margin:12px 0}section button{float:right;margin:0;font-size:13px}pre{white-space:pre-wrap;overflow-wrap:anywhere;margin-bottom:0;max-height:260px;overflow:auto}small{color:#526582}@media(max-width:580px){.grid{grid-template-columns:1fr}}
+</style>
+<header>顺手鲸　/　工具 01</header><h1>两份名单，谁多了谁少了？</h1>
+<p>从 Excel 各复制一列，不含表头。每行一项，自动忽略空行和首尾空格，区分大小写。全部在本机处理。</p>
+<div class="grid"><label>原名单<textarea id="a" rows="6" placeholder="粘贴旧名单"></textarea></label><label>新名单<textarea id="b" rows="6" placeholder="粘贴新名单"></textarea></label></div>
+<button id="demo">试试示例</button><button id="reset">清空</button> <small id="status" aria-live="polite"></small><main></main>
+<script>
+const $=s=>document.querySelector(s),a=$('#a'),b=$('#b')
+function count(s){
+ const m=new Map()
+ for(const row of s.split(/\r\n?|\n/)){const k=row.trim();if(k)m.set(k,(m.get(k)||0)+1)}
+ return m
+}
+function compare(x,y){
+ const diff=(p,q)=>[...p.keys()].filter(k=>!q.has(k))
+ const dup=p=>[...p].filter(([k,n])=>n>1).map(([k,n])=>k+' × '+n)
+ return [diff(y,x),diff(x,y),dup(x),dup(y)]
+}
+function render(){
+ const main=$('main'),status=$('#status');main.replaceChildren()
+ if((a.value+b.value).includes('\t')){status.textContent='检测到制表符，请每边只粘贴一列。';return}
+ const x=count(a.value),y=count(b.value)
+ status.textContent='去重后，原名单 '+x.size+' 项，新名单 '+y.size+' 项'
+ compare(x,y).forEach((rows,i)=>{
+ const section=document.createElement('section'),pre=document.createElement('pre'),btn=document.createElement('button')
+ btn.textContent='复制结果';btn.hidden=!rows.length
+ btn.onclick=async()=>{try{await navigator.clipboard.writeText(rows.join('\n'));btn.textContent='已复制'}catch{const r=document.createRange();r.selectNodeContents(pre);getSelection().removeAllRanges();getSelection().addRange(r);btn.textContent='已选中，请手动复制'}}
+ section.append(btn,['新增','缺失','原名单重复','新名单重复'][i]+' · '+rows.length+' 项',pre)
+ pre.textContent=rows.join('\n')||'无';main.append(section)
+ })
+}
+a.oninput=b.oninput=render
+$('#demo').onclick=()=>{if((a.value||b.value)&&!confirm('用示例替换当前内容？'))return;a.value='A01\nA02\nA03';b.value='A02\nA03\nA03\nA04';render()}
+$('#reset').onclick=()=>{a.value=b.value='';render();a.focus()}
+render()
+</script></html>
